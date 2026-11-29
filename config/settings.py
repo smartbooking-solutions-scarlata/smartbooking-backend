@@ -124,7 +124,7 @@ USE_I18N = True
 
 USE_TZ = True
 
-LOGGING = LOGGING = {
+LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'formatters': {
