@@ -2,7 +2,7 @@ import logging
 
 from django.contrib.auth.hashers import check_password
 from django.http import Http404
-from rest_framework import viewsets, status
+from rest_framework import viewsets, status, serializers
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -188,7 +188,24 @@ class UsuarioViewSet(viewsets.ModelViewSet):
     serializer_class = UsuarioAdminSerializer
     http_method_names = ['get', 'patch', 'head', 'options']
     def perform_update(self, serializer):
-        antes = {'rol': serializer.instance.rol, 'activo': serializer.instance.activo}
+        instance = serializer.instance
+        datos = serializer.validated_data
+        es_propio = instance.pk == self.request.user.pk
+        cambia_rol = 'rol' in datos and datos['rol'] != instance.rol
+        cambia_activo = 'activo' in datos and datos['activo'] != instance.activo
+
+        # Un admin no puede quitarse el rol ni desactivarse a sí mismo
+        if es_propio and (cambia_rol or cambia_activo):
+            logger.warning(
+                'Modificacion propia denegada | admin=%s | accion=PATCH | '
+                'recurso=usuario/%s | resultado=DENEGADO',
+                self.request.user.id_usuario, instance.id_usuario
+            )
+            raise serializers.ValidationError(
+                {'detail': 'No podés cambiar tu propio rol ni desactivarte.'}
+            )
+
+        antes = {'rol': instance.rol, 'activo': instance.activo}
         usuario = serializer.save()
         logger.info(
             'Modificacion administrativa | admin=%s | accion=PATCH | recurso=usuario/%s | '
