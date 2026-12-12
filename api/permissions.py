@@ -28,4 +28,11 @@ class IsOwnerOrAdmin(permissions.BasePermission):
     def has_object_permission(self, request, view, obj):
         if getattr(request.user, 'rol', None) == 'administrador':
             return True
-        return obj.id_usuario == request.user
+        es_dueno = obj.id_usuario == request.user
+        # Autenticado, no es admin y el objeto no es suyo: se deniega (403) y se registra
+        if not es_dueno:
+            logger.warning(
+                'Acceso denegado (403) | usuario=%s | accion=%s | recurso=%s | resultado=DENEGADO',
+                request.user.id_usuario, request.method, request.path
+            )
+        return es_dueno
