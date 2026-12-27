@@ -28,7 +28,7 @@ class UsuarioAdminSerializer(serializers.ModelSerializer):
 
 class UsuarioCreateSerializer(serializers.ModelSerializer):
     # Registro: acepta la contraseña en texto plano y la guarda hasheada
-    password = serializers.CharField(write_only=True, min_length=8)
+    password = serializers.CharField(write_only=True, min_length=9)
     password_confirm = serializers.CharField(write_only=True)
 
     class Meta:
